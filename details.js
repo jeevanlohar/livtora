@@ -4,7 +4,7 @@ function bankValues(r){
 }
 function bankFields(r){
  const {account,iban}=bankValues(r)
- return [['Account holder',r.holder,true],['Bank',r.org,true],['IFSC',r.ifsc,true],['IBAN',iban,false],['Account number',account,false],['Branch',r.branch,true],['SWIFT / BIC',r.swift,true],['Account type',r.accountType,true]]
+ return [['Account holder',r.holder,true],['Bank',r.org,true],['Account number',account,true],['IFSC',r.ifsc,true],['IBAN',iban,false],['Branch',r.branch,true],['SWIFT / BIC',r.swift,true],['Account type',r.accountType,true]]
 }
 function isAadhaar(t){return /aadh?aar|aadhar|आधार/i.test(t.name)}
 function documentFields(t){

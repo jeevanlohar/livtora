@@ -1,6 +1,10 @@
 const numbers=new Map()
 function finances(){return data.finance||[]}
 function masked(r){return r.tail?'•••• '+r.tail:r.ibanTail?'IBAN •••• '+r.ibanTail:'Number omitted'}
+function accountDisplay(r){
+ if(r.stock)return masked(r)
+ return bankValues(r).account||(r.tail?'Only last four saved · '+r.tail:r.ibanTail?'IBAN •••• '+r.ibanTail:'No account number')
+}
 function accountLabel(r){return [r.nickname,r.org||r.holder||'Bank account'].filter(Boolean).join(' · ')}
 function bankDirectory(){
  const list=financeList(undefined,true)
@@ -8,11 +12,11 @@ function bankDirectory(){
 }
 function financeList(person,banksOnly=false){
  const entries=finances()
- return entries.filter(r=>!banksOnly||!r.stock).map(r=>'<button class="outline finrow" onclick="showRecord('+finances().indexOf(r)+','+(person===undefined?-1:family().indexOf(person))+')"><span class="tile">'+icon(r.stock?'file':'home')+'</span><span class=grow><b>'+esc(person===undefined?accountLabel(r):r.org||r.holder||'Bank account')+'</b><small>'+esc([r.stock?r.asset:'Bank account',masked(r)].filter(Boolean).join(' · '))+'</small></span><small>'+ 'On device' +'</small></button>').join('')
+ return entries.filter(r=>!banksOnly||!r.stock).map(r=>'<button class="outline finrow" onclick="showRecord('+finances().indexOf(r)+','+(person===undefined?-1:family().indexOf(person))+')"><span class="tile">'+icon(r.stock?'file':'home')+'</span><span class=grow><b>'+esc(person===undefined?accountLabel(r):r.org||r.holder||'Bank account')+'</b><small>'+esc([r.stock?r.asset:'Bank account',accountDisplay(r)].filter(Boolean).join(' · '))+'</small></span><small>'+ 'On device' +'</small></button>').join('')
 }
 function financePanel(){
  const count=finances().filter(r=>!r.stock).length
- return '<article class="finance"><div class=row><h2>Banks & investments</h2><span class=tile>'+icon('bank')+'</span></div><p class=muted>'+count+' bank account'+(count===1?'':'s')+' · Each new record starts private.</p><div class="flex actions"><button class=primary onclick="recordForm(false)">+ Add bank account</button><button class=outline onclick="recordForm(true)">+ Shares & investments</button></div>'+financeList()+'<small class=note>Choose which numbers to keep on this device when saving a bank account.</small></article>'
+ return '<article class="finance"><div class=row><h2>Banks & investments</h2><span class=tile>'+icon('bank')+'</span></div><p class=muted>'+count+' bank account'+(count===1?'':'s')+' · Each new record starts private.</p><div class="flex actions"><button class=primary onclick="recordForm(false)">+ Add bank account</button><button class=outline onclick="recordForm(true)">+ Shares & investments</button></div>'+financeList()+'<small class=note>Bank account numbers are saved in full on this device.</small></article>'
 }
 function recordForm(stock,i=-1){
  const old=finances()[i], previous=old?bankValues(old):{}
@@ -21,29 +25,34 @@ function recordForm(stock,i=-1){
  (stock?'':field('nickname','Private nickname (optional)','Salary, savings or travel'))+
  field('org',stock?'Broker or platform':'Bank name (optional)',stock?'Broker name':'Bank name',stock?'required':'')+
  field('holder','Account holder (optional)','Full name')+
- field('number',stock?'Trading or demat account number (optional)':'Bank account number (optional)',previous.account?'Leave blank to keep '+masked(old):old?.tail?'Re-enter full number ending '+old.tail:'Account number','type=password')+
+ field('number',stock?'Trading or demat account number (optional)':'Bank account number (optional)',stock&&old?.tail?'Leave blank to keep '+masked(old):'Account number',stock?'type=password':'type=text spellcheck=false autocapitalize=none')+
+ (!stock&&old?.tail&&!previous.account?'<small>Only the last four digits were saved. Add the complete number once to display and share it.</small>':'')+
  (stock?'<small>Only the last four characters are kept after locking.</small>':
  field('ifsc','IFSC (optional)','11 characters','autocapitalize=characters')+
  field('iban','IBAN (optional)',old?.ibanTail?'Leave blank to keep •••• '+old.ibanTail:'International bank account number','type=password')+
- '<button type=button class=link id=verifyBank>Show numbers to verify</button>'+
+ '<button type=button class=link id=verifyBank>Show IBAN</button>'+
  (old?.ibanTail?'<label class=flex><input type=checkbox name=clearIBAN>Remove IBAN</label>':'')+
  field('swift','SWIFT / BIC (optional)','Bank identifier')+
  field('accountType','Account type (optional)','Savings or current')+
- '<label class=flex><input type=checkbox name=remember '+(old?.keepNumber===false?'':'checked')+'>Keep full account number on this device</label>'+
  '<label class=flex><input type=checkbox name=rememberIBAN '+((old?.keepIBAN??!!old?.savedIBAN)?'checked':'')+'>Keep full IBAN on this device</label>'+
- '<small>Unchecked numbers keep only their last four characters after locking. Choose what to share separately.</small>')+
+ '<small>The full bank account number is saved locally. IBAN storage is optional.</small>')+
  (old?.tail?'<label class=flex><input type=checkbox name=clear>Remove saved number</label>':'')+
  (stock?field('asset','Company, fund or ticker','Example Industries · EXM','required')+field('exchange','Stock exchange (optional)','NSE')+field('units','Shares or units (optional)','25','type=number min=0 step=any'):field('branch','Branch or country (optional)','Dubai'))+
  '<p role=status></p><button class=primary>Save record</button></form>')
  const f=modal.querySelector('#fin')
+ if(!stock){
+  const input=f.elements.number
+  input.value=previous.account||''
+  if(f.elements.clear)f.elements.clear.onchange=()=>{input.disabled=f.elements.clear.checked}
+ }
  for(const key of ['nickname','org','holder','branch','asset','exchange','units','ifsc','swift','accountType'])if(f.elements[key])f.elements[key].value=old?.[key]||''
 
  if(!stock){
   const show=f.querySelector('#verifyBank')
   show.onclick=()=>{
-   const reveal=f.elements.number.type==='password'
-   for(const k of ['number','iban'])f.elements[k].type=reveal?'text':'password'
-   show.textContent=reveal?'Hide numbers':'Show numbers to verify'
+   const reveal=f.elements.iban.type==='password'
+   f.elements.iban.type=reveal?'text':'password'
+   show.textContent=reveal?'Hide IBAN':'Show IBAN'
   }
  }
  f.onsubmit=async e=>{
@@ -59,15 +68,14 @@ function recordForm(stock,i=-1){
  if(ifsc&&!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc))return error('Check the 11-character IFSC.')
  if(entered&&!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(entered))return error('Check the IBAN format.')
  if(entered&&form.has('clearIBAN'))return error('Choose either a replacement IBAN or removal.')
- const id=old?.id||uid(),remember=!stock&&form.has('remember')
+ const id=old?.id||uid()
  const account=clear?'':number||previous.account||'',iban=form.has('clearIBAN')?'':entered||previous.iban||''
  const tail=clear?'':account.slice(-4)||old?.tail||'',ibanTail=form.has('clearIBAN')?'':iban.slice(-4)||old?.ibanTail||''
  if(!stock&&![read('org'),read('holder'),read('branch'),tail,ibanTail,swift,ifsc,read('accountType')].some(Boolean))return error('Enter at least one bank detail.')
  const r={stock,id,nickname:read('nickname'),org:read('org'),holder:read('holder'),asset:read('asset'),exchange:read('exchange'),units:read('units'),branch:read('branch'),tail,ibanTail,ifsc,swift,accountType:read('accountType'),people:[]}
  if(!stock){
-  r.keepNumber=remember
   r.keepIBAN=form.has('rememberIBAN')
-  if(remember&&account)r.savedAccount=account
+  if(account)r.savedAccount=account
   if(r.keepIBAN&&iban)r.savedIBAN=iban
  }
  if(f.saving)return
@@ -87,7 +95,7 @@ function showRecord(i,k=-1){
  const owner=k===-1, full=bankValues(r)
  const detail=(title,value)=>value?'<div class=task><span class=grow><small>'+title+'</small><b>'+esc(value)+'</b></span></div>':''
  popup(esc(owner?accountLabel(r):r.org||r.holder||'Bank account'),'<small>'+'On this device'+' · '+(r.stock?'Investment':'Bank account')+'</small>'+detail('Account holder',r.holder)+detail('Branch or country',r.branch)+detail('IFSC',r.ifsc)+detail('SWIFT / BIC',r.swift)+detail('Account type',r.accountType)+(r.ibanTail?'<div class="row task"><span class=grow><small>IBAN</small><b style="overflow-wrap:anywhere" id=ibanDigits>•••• '+esc(r.ibanTail)+'</b></span>'+(owner&&full.iban?'<button class=link id=revealIBAN>Show</button>':'')+'</div>':'')+detail('Company, fund or ticker',r.asset)+detail('Stock exchange',r.exchange)+detail('Shares or units',r.units)+
- (r.tail?'<div class="row task"><span><small>Account number</small><b id=digits>'+esc(masked(r))+'</b></span>'+(owner&&full.account?'<button class=link id=reveal>Show</button>':'')+'</div>':'')+
+ (!r.stock?'<div class="row task"><span class=grow><small>Account number</small><b id=digits style="overflow-wrap:anywhere;user-select:text;-webkit-user-select:text">'+esc(accountDisplay(r))+'</b></span></div>':r.tail?'<div class="row task"><span><small>Account number</small><b id=digits>'+esc(masked(r))+'</b></span>'+(owner&&full.account?'<button class=link id=reveal>Show</button>':'')+'</div>':'')+
  (owner?'<button class=outline onclick="shareDetails(\'bank\','+i+')">Share details</button>':'')+
  (owner&&!r.stock?'<button class=outline onclick="recordForm(false)">+ Add another account</button>':'')+
  '<div class="flex actions"><button class=primary onclick="recordForm('+r.stock+','+i+')">Edit details</button><button class=link id=removeRecord>Delete</button></div>')

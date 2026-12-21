@@ -1,4 +1,4 @@
-# Livtora • browser preview 0.11.2
+# Livtora • browser preview 0.11.3
 
 A free, installable document organizer for testing on desktop and mobile. Use sample records during this preview. The app has no document server, email verification, family inbox or backup. This edition is separate from the iPhone Xcode app and does not import its records.
 
@@ -12,7 +12,7 @@ Create a unique local passphrase of at least 12 characters. There is no passphra
 
 - Documents supports JPEG, PNG, WebP and PDF files up to 15 MB each. Use manual details. For PDFs download the original to read it. The native iPhone edition provides OCR and multipage scanning.
 - Use Documents → View → Share. If file sharing is unavailable, download from Documents and attach the copy manually. Check the destination. External copies cannot be recalled.
-- Today → Bank & assets. Tap Share details and check Account number or Select all. Review the message before sharing. New bank records keep the full account number on this device by default. To restore an older number saved only as four digits, edit the bank record once and save the full number with Keep full account number enabled. IBAN retention is a separate choice.
+- Today → Bank & assets. Full bank account numbers are displayed and stored locally. Share details includes the full number by default. Uncheck Account number to omit it. Review the message and recipient. Older records with only four digits need one edit to add the full number. IBAN retention is a separate choice.
 - Reminders → Add to calendar creates a calendar file containing dates and a generic title. Complete the import in your calendar and check its alert settings. Calendar services may sync copies. Check for duplicates and edit or remove imported events separately. This web app cannot independently wake up for offline reminders when closed.
 - Profile → Google Authenticator is optional. Add a time-based entry with the setup key. Save the recovery key separately before enabling. The extra code is an app-level check, not an independent encryption key. The recovery key removes the extra check only. It cannot reset the passphrase.
 - Lock manually before leaving. Returning after more than a minute in the background reloads the app. Save edits first.
